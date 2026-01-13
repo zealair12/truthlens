@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - TMP_DIR=/tmp/truthlens
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    volumes:
+      - ./models:/app/models
+      - ./tmp:/tmp/truthlens
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  worker:
+    build: .
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - TMP_DIR=/tmp/truthlens
+    volumes:
+      - ./models:/app/models
+      - ./tmp:/tmp/truthlens
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: celery -A core.celery_app worker --loglevel=info --concurrency=2
+
+  beat:
+    build: .
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - TMP_DIR=/tmp/truthlens
+    volumes:
+      - ./models:/app/models
+      - ./tmp:/tmp/truthlens
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: celery -A core.celery_app beat --loglevel=info
+
+volumes:
+  redis_data:
+

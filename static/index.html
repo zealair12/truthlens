@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TruthLens - AI Media Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --bg-step: #0d1117;
+            --accent: #00ff88;
+            --accent-dim: #00cc6a;
+            --accent-video: #00ff88;
+            --accent-image: #ff6b9d;
+            --accent-audio: #6b9dff;
+            --danger: #ff4757;
+            --warning: #ffa502;
+            --text-primary: #f0f0f5;
+            --text-secondary: #8888aa;
+            --text-muted: #555566;
+            --border: #2a2a3a;
+            --glow: rgba(0, 255, 136, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-pattern {
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, var(--glow) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 71, 87, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(107, 157, 255, 0.05) 0%, transparent 50%),
+                linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            padding: 2rem 0 1.5rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 32px var(--glow);
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .main-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Media Type Selector */
+        .media-type-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            justify-content: center;
+        }
+
+        .media-type-btn {
+            padding: 0.6rem 1.2rem;
+            border: 2px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .media-type-btn:hover {
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
+        }
+
+        .media-type-btn.active {
+            border-color: var(--accent);
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--accent);
+        }
+
+        .media-type-btn[data-type="image"].active {
+            border-color: var(--accent-image);
+            background: rgba(255, 107, 157, 0.1);
+            color: var(--accent-image);
+        }
+
+        .media-type-btn[data-type="audio"].active {
+            border-color: var(--accent-audio);
+            background: rgba(107, 157, 255, 0.1);
+            color: var(--accent-audio);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--bg-secondary);
+            padding: 0.4rem;
+            border-radius: 10px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 0.7rem 1rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .tab:hover { color: var(--text-primary); }
+
+        .tab.active {
+            background: var(--accent);
+            color: var(--bg-primary);
+            font-weight: 600;
+        }
+
+        .input-section { display: none; }
+        .input-section.active { display: block; }
+
+        .input-group { margin-bottom: 1rem; }
+
+        label {
+            display: block;
+            margin-bottom: 0.4rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--glow);
+        }
+
+        .file-drop {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--bg-secondary);
+        }
+
+        .file-drop:hover, .file-drop.dragover {
+            border-color: var(--accent);
+            background: rgba(0, 255, 136, 0.05);
+        }
+
+        .file-drop-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+        .file-drop-text { color: var(--text-secondary); margin-bottom: 0.4rem; }
+        .file-drop-hint { font-size: 0.8rem; color: var(--text-secondary); opacity: 0.7; }
+
+        .file-selected {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 8px;
+            margin-top: 0.75rem;
+        }
+
+        .file-selected-name {
+            flex: 1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--accent);
+        }
+
+        .file-remove {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        #file-input { display: none; }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+            border: none;
+            border-radius: 10px;
+            color: var(--bg-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px var(--glow);
+        }
+
+        .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Analysis Steps Panel */
+        .analysis-panel {
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .analysis-panel.visible { display: block; }
+
+        .analysis-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .analysis-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .analysis-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .analysis-steps {
+            background: var(--bg-step);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.6;
+        }
+
+        .analysis-steps::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .analysis-steps::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+            border-radius: 3px;
+        }
+
+        .analysis-steps::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .step-item {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .step-item:last-child { border-bottom: none; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-action {
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .step-action.layer-header {
+            color: var(--accent);
+            font-weight: 600;
+            padding: 0.5rem 0;
+            margin-top: 0.5rem;
+        }
+
+        .step-action.warning { color: var(--warning); }
+        .step-action.danger { color: var(--danger); }
+        .step-action.success { color: var(--accent); }
+
+        .step-reasoning {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            padding-left: 1rem;
+            border-left: 2px solid var(--border);
+            margin-left: 0.25rem;
+        }
+
+        .step-impact {
+            color: var(--warning);
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Results */
+        .results { display: none; }
+        .results.visible { display: block; }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-score {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .result-score::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            background: var(--bg-card);
+        }
+
+        .result-score-value {
+            position: relative;
+            font-size: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .result-score-label {
+            position: relative;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .result-score.low { background: conic-gradient(var(--accent) calc(var(--score) * 3.6deg), var(--border) 0); }
+        .result-score.medium { background: conic-gradient(var(--warning) calc(var(--score) * 3.6deg), var(--border) 0); }
+        .result-score.high { background: conic-gradient(var(--danger) calc(var(--score) * 3.6deg), var(--border) 0); }
+
+        .result-verdict { flex: 1; }
+        .result-verdict h3 { font-size: 1.3rem; margin-bottom: 0.2rem; }
+        .result-verdict p { color: var(--text-secondary); font-size: 0.9rem; }
+
+        .verdict-authentic { color: var(--accent); }
+        .verdict-suspicious { color: var(--warning); }
+        .verdict-fake { color: var(--danger); }
+
+        .layer-scores {
+            display: grid;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .layer-score {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 0.875rem 1rem;
+        }
+
+        .layer-score-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .layer-score-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .layer-score-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .layer-score-bar {
+            height: 5px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .layer-score-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        /* Collapsible Analysis Log */
+        .analysis-log {
+            margin-top: 1.5rem;
+        }
+
+        .analysis-log-toggle {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .analysis-log-toggle:hover {
+            background: var(--bg-card);
+            border-color: var(--accent);
+        }
+
+        .analysis-log-toggle .arrow {
+            transition: transform 0.3s ease;
+        }
+
+        .analysis-log-toggle.expanded .arrow {
+            transform: rotate(180deg);
+        }
+
+        .analysis-log-content {
+            display: none;
+            margin-top: 0.75rem;
+        }
+
+        .analysis-log-content.visible {
+            display: block;
+        }
+
+        .new-analysis-btn {
+            margin-top: 1rem;
+            padding: 0.75rem 1.25rem;
+            background: transparent;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .new-analysis-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .error-message {
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid var(--danger);
+            border-radius: 10px;
+            padding: 1rem;
+            color: var(--danger);
+            display: none;
+            margin-top: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .error-message.visible { display: block; }
+
+        .info-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+
+        .info-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.25rem;
+        }
+
+        .info-card h3 {
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .info-card p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 1rem; }
+            h1 { font-size: 1.6rem; }
+            .main-card { padding: 1.25rem; }
+            .result-header { flex-direction: column; text-align: center; }
+            .media-type-selector { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">🔍</div>
+                <h1>TruthLens</h1>
+            </div>
+            <p class="tagline">Detect AI-generated images, audio, and video</p>
+        </header>
+
+        <main class="main-card">
+            <!-- Media Type Selector -->
+            <div class="media-type-selector">
+                <button class="media-type-btn active" data-type="video">
+                    <span>🎬</span><span>Video</span>
+                </button>
+                <button class="media-type-btn" data-type="image">
+                    <span>🖼️</span><span>Image</span>
+                </button>
+                <button class="media-type-btn" data-type="audio">
+                    <span>🔊</span><span>Audio</span>
+                </button>
+            </div>
+
+            <!-- Input Form -->
+            <div id="input-form">
+                <div class="tabs">
+                    <button class="tab active" data-tab="url">🔗 Paste URL</button>
+                    <button class="tab" data-tab="file">📁 Upload File</button>
+                </div>
+
+                <div id="url-section" class="input-section active">
+                    <div class="input-group">
+                        <label for="media-url" id="url-label">Video URL (YouTube, Twitter, etc.)</label>
+                        <input type="text" id="media-url" placeholder="https://youtube.com/watch?v=...">
+                    </div>
+                </div>
+
+                <div id="file-section" class="input-section">
+                    <div class="file-drop" id="file-drop">
+                        <div class="file-drop-icon">📤</div>
+                        <p class="file-drop-text">Drag & drop your file here</p>
+                        <p class="file-drop-hint" id="file-hint">or click to browse • MP4, AVI, MOV • Max 100MB</p>
+                    </div>
+                    <input type="file" id="file-input" accept=".mp4,.avi,.mov,.mkv,.webm,.flv,.m4v">
+                    <div id="file-selected" class="file-selected" style="display: none;">
+                        <span class="file-selected-name" id="file-name"></span>
+                        <button class="file-remove" id="file-remove">✕</button>
+                    </div>
+                </div>
+
+                <button class="submit-btn" id="submit-btn">
+                    <span id="submit-text">Analyze Video</span>
+                </button>
+
+                <div class="error-message" id="error-message"></div>
+            </div>
+
+            <!-- Live Analysis Panel -->
+            <div class="analysis-panel" id="analysis-panel">
+                <div class="analysis-header">
+                    <div class="analysis-spinner" id="analysis-spinner"></div>
+                    <span class="analysis-title" id="analysis-title">Analyzing...</span>
+                </div>
+                <div class="analysis-steps" id="analysis-steps"></div>
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="results">
+                <div class="result-header">
+                    <div class="result-score" id="result-score">
+                        <span class="result-score-value" id="score-value">0%</span>
+                        <span class="result-score-label">AI Score</span>
+                    </div>
+                    <div class="result-verdict">
+                        <h3 id="verdict-text">Analyzing...</h3>
+                        <p id="verdict-description">Processing complete</p>
+                    </div>
+                </div>
+
+                <div class="layer-scores" id="layer-scores"></div>
+
+                <!-- Collapsible Analysis Log -->
+                <div class="analysis-log">
+                    <button class="analysis-log-toggle" id="log-toggle">
+                        <span>🔬 View Detailed Analysis Steps</span>
+                        <span class="arrow">▼</span>
+                    </button>
+                    <div class="analysis-log-content" id="log-content">
+                        <div class="analysis-steps" id="final-analysis-steps"></div>
+                    </div>
+                </div>
+
+                <button class="new-analysis-btn" id="new-analysis-btn">← Analyze Another</button>
+            </div>
+        </main>
+
+        <div class="info-section">
+            <div class="info-card">
+                <h3>🎬 Video</h3>
+                <p>Deepfake detection using neural networks, blink patterns, and lip-sync analysis.</p>
+            </div>
+            <div class="info-card">
+                <h3>🖼️ Image</h3>
+                <p>Detects AI images (DALL-E, Midjourney, SD) via artifacts and metadata.</p>
+            </div>
+            <div class="info-card">
+                <h3>🔊 Audio</h3>
+                <p>Identifies synthetic speech using spectral and voice analysis.</p>
+            </div>
+        </div>
+
+        <footer>
+            <p>TruthLens v1.0 • <a href="/docs">API Docs</a></p>
+        </footer>
+    </div>
+
+    <script>
+        // State
+        let selectedFile = null;
+        let currentTaskId = null;
+        let pollInterval = null;
+        let currentMediaType = 'video';
+        let analysisSteps = [];
+
+        // Elements
+        const mediaTypeBtns = document.querySelectorAll('.media-type-btn');
+        const tabs = document.querySelectorAll('.tab');
+        const urlSection = document.getElementById('url-section');
+        const fileSection = document.getElementById('file-section');
+        const mediaUrlInput = document.getElementById('media-url');
+        const urlLabel = document.getElementById('url-label');
+        const fileDrop = document.getElementById('file-drop');
+        const fileInput = document.getElementById('file-input');
+        const fileHint = document.getElementById('file-hint');
+        const fileSelected = document.getElementById('file-selected');
+        const fileName = document.getElementById('file-name');
+        const fileRemove = document.getElementById('file-remove');
+        const submitBtn = document.getElementById('submit-btn');
+        const submitText = document.getElementById('submit-text');
+        const errorMessage = document.getElementById('error-message');
+        const inputForm = document.getElementById('input-form');
+        const analysisPanel = document.getElementById('analysis-panel');
+        const analysisStepsEl = document.getElementById('analysis-steps');
+        const analysisTitle = document.getElementById('analysis-title');
+        const analysisSpinner = document.getElementById('analysis-spinner');
+        const results = document.getElementById('results');
+        const newAnalysisBtn = document.getElementById('new-analysis-btn');
+        const logToggle = document.getElementById('log-toggle');
+        const logContent = document.getElementById('log-content');
+        const finalAnalysisSteps = document.getElementById('final-analysis-steps');
+
+        // Media type configurations
+        const mediaConfig = {
+            video: {
+                urlLabel: 'Video URL (YouTube, Twitter, etc.)',
+                urlPlaceholder: 'https://youtube.com/watch?v=...',
+                fileHint: 'or click to browse • MP4, AVI, MOV, MKV • Max 100MB',
+                fileAccept: '.mp4,.avi,.mov,.mkv,.webm,.flv,.m4v',
+                validExtensions: ['.mp4', '.avi', '.mov', '.mkv', '.webm', '.flv', '.m4v'],
+                submitText: 'Analyze Video',
+                endpoint: '/analyze/video',
+                urlEndpoint: '/analyze/video/url',
+                isAsync: true
+            },
+            image: {
+                urlLabel: 'Image URL (direct link to image)',
+                urlPlaceholder: 'https://example.com/image.jpg',
+                fileHint: 'or click to browse • JPG, PNG, WebP, GIF • Max 100MB',
+                fileAccept: '.jpg,.jpeg,.png,.webp,.gif,.bmp,.tiff',
+                validExtensions: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tiff'],
+                submitText: 'Analyze Image',
+                endpoint: '/analyze/image',
+                urlEndpoint: '/analyze/image/url',
+                isAsync: false
+            },
+            audio: {
+                urlLabel: 'Audio URL (direct link to audio file)',
+                urlPlaceholder: 'https://example.com/audio.mp3',
+                fileHint: 'or click to browse • MP3, WAV, OGG, FLAC • Max 100MB',
+                fileAccept: '.mp3,.wav,.ogg,.flac,.m4a,.aac,.wma,.aiff',
+                validExtensions: ['.mp3', '.wav', '.ogg', '.flac', '.m4a', '.aac', '.wma', '.aiff'],
+                submitText: 'Analyze Audio',
+                endpoint: '/analyze/audio',
+                urlEndpoint: '/analyze/audio/url',
+                isAsync: false
+            }
+        };
+
+        // Media type switching
+        mediaTypeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                mediaTypeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMediaType = btn.dataset.type;
+                updateUIForMediaType();
+                clearSelection();
+            });
+        });
+
+        function updateUIForMediaType() {
+            const config = mediaConfig[currentMediaType];
+            urlLabel.textContent = config.urlLabel;
+            mediaUrlInput.placeholder = config.urlPlaceholder;
+            fileHint.textContent = config.fileHint;
+            fileInput.accept = config.fileAccept;
+            submitText.textContent = config.submitText;
+        }
+
+        function clearSelection() {
+            selectedFile = null;
+            fileInput.value = '';
+            fileSelected.style.display = 'none';
+            mediaUrlInput.value = '';
+            hideError();
+        }
+
+        // Tab switching
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const tabName = tab.dataset.tab;
+                urlSection.classList.toggle('active', tabName === 'url');
+                fileSection.classList.toggle('active', tabName === 'file');
+            });
+        });
+
+        // File handling
+        fileDrop.addEventListener('click', () => fileInput.click());
+        
+        fileDrop.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileDrop.classList.add('dragover');
+        });
+
+        fileDrop.addEventListener('dragleave', () => {
+            fileDrop.classList.remove('dragover');
+        });
+
+        fileDrop.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileDrop.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        fileRemove.addEventListener('click', () => {
+            selectedFile = null;
+            fileInput.value = '';
+            fileSelected.style.display = 'none';
+        });
+
+        function handleFileSelect(file) {
+            const config = mediaConfig[currentMediaType];
+            const ext = '.' + file.name.split('.').pop().toLowerCase();
+            
+            if (!config.validExtensions.includes(ext)) {
+                showError(`Invalid file type. Please upload: ${config.validExtensions.join(', ')}`);
+                return;
+            }
+
+            if (file.size > 100 * 1024 * 1024) {
+                showError('File too large. Maximum size is 100MB.');
+                return;
+            }
+
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSelected.style.display = 'flex';
+            hideError();
+        }
+
+        // Submit
+        submitBtn.addEventListener('click', async () => {
+            const activeTab = document.querySelector('.tab.active').dataset.tab;
+            
+            if (activeTab === 'url') {
+                const url = mediaUrlInput.value.trim();
+                if (!url) {
+                    showError('Please enter a URL');
+                    return;
+                }
+                await submitAnalysis({ url });
+            } else {
+                if (!selectedFile) {
+                    showError('Please select a file');
+                    return;
+                }
+                await submitAnalysis({ file: selectedFile });
+            }
+        });
+
+        function addAnalysisStep(step) {
+            analysisSteps.push(step);
+            
+            const stepEl = document.createElement('div');
+            stepEl.className = 'step-item';
+            
+            let actionClass = '';
+            if (step.action.includes('═══')) actionClass = 'layer-header';
+            else if (step.action.includes('⚠️')) actionClass = 'warning';
+            else if (step.action.includes('✓')) actionClass = 'success';
+            
+            let html = `<div class="step-action ${actionClass}">${step.action}</div>`;
+            
+            if (step.reasoning) {
+                html += `<div class="step-reasoning">${step.reasoning}</div>`;
+            }
+            
+            if (step.impact) {
+                html += `<div class="step-impact">${step.impact}</div>`;
+            }
+            
+            stepEl.innerHTML = html;
+            analysisStepsEl.appendChild(stepEl);
+            analysisStepsEl.scrollTop = analysisStepsEl.scrollHeight;
+        }
+
+        async function submitAnalysis(data) {
+            hideError();
+            analysisSteps = [];
+            analysisStepsEl.innerHTML = '';
+            
+            showAnalysisPanel();
+            
+            // Add initial steps
+            addAnalysisStep({
+                step: 'start',
+                action: `🚀 Starting ${currentMediaType} analysis...`,
+                reasoning: 'Connecting to TruthLens detection engine.'
+            });
+
+            const config = mediaConfig[currentMediaType];
+
+            try {
+                let response;
+                
+                if (data.url) {
+                    addAnalysisStep({
+                        step: 'fetch',
+                        action: `📥 Fetching ${currentMediaType} from URL...`,
+                        reasoning: `Downloading: ${data.url.substring(0, 50)}...`
+                    });
+                    
+                    const urlEndpoint = config.urlEndpoint || config.endpoint;
+                    response = await fetch(urlEndpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ url: data.url })
+                    });
+                } else {
+                    addAnalysisStep({
+                        step: 'upload',
+                        action: `📤 Uploading ${currentMediaType} file...`,
+                        reasoning: `File: ${data.file.name} (${(data.file.size / 1024 / 1024).toFixed(2)} MB)`
+                    });
+                    
+                    const formData = new FormData();
+                    formData.append('file', data.file);
+                    response = await fetch(config.endpoint, {
+                        method: 'POST',
+                        body: formData
+                    });
+                }
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Analysis failed');
+                }
+
+                const result = await response.json();
+
+                if (config.isAsync) {
+                    currentTaskId = result.task_id;
+                    addAnalysisStep({
+                        step: 'queued',
+                        action: '⏳ Analysis queued - processing video...',
+                        reasoning: 'Video analysis runs in background. Polling for results...'
+                    });
+                    startPolling();
+                } else {
+                    // Display steps from response if available
+                    if (result.analysis_steps) {
+                        for (const step of result.analysis_steps) {
+                            addAnalysisStep(step);
+                        }
+                    }
+                    
+                    addAnalysisStep({
+                        step: 'complete',
+                        action: '✅ Analysis complete!',
+                        reasoning: `Final score: ${Math.round(result.overall_score * 100)}% AI probability`
+                    });
+                    
+                    setTimeout(() => displayResults(result), 500);
+                }
+
+            } catch (error) {
+                addAnalysisStep({
+                    step: 'error',
+                    action: `❌ Error: ${error.message}`,
+                    reasoning: 'Analysis could not be completed.'
+                });
+                showError(error.message);
+                setTimeout(showForm, 2000);
+            }
+        }
+
+        function startPolling() {
+            pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/tasks/${currentTaskId}`);
+                    const result = await response.json();
+
+                    if (result.status === 'processing') {
+                        return;
+                    }
+
+                    clearInterval(pollInterval);
+
+                    if (result.status === 'error') {
+                        // Show error in analysis steps
+                        addAnalysisStep({
+                            step: 'error',
+                            action: `❌ Analysis Error`,
+                            reasoning: result.error ? result.error.substring(0, 200) : 'Unknown error'
+                        });
+                        
+                        // Still show results panel with error state
+                        displayResults({
+                            overall_score: 0,
+                            label: 'Analysis Failed',
+                            layer_scores: {},
+                            explanations: [result.error || 'Unknown error occurred'],
+                            analysis_steps: [{
+                                step: 'error',
+                                action: '❌ ' + (result.error || 'Analysis failed'),
+                                reasoning: 'Please try again or use a different file.'
+                            }]
+                        });
+                        return;
+                    }
+                    
+                    if (result.analysis_steps) {
+                        for (const step of result.analysis_steps) {
+                            addAnalysisStep(step);
+                        }
+                    }
+                    
+                    const score = result.overall_score || 0;
+                    addAnalysisStep({
+                        step: 'complete',
+                        action: '✅ Analysis complete!',
+                        reasoning: `Final score: ${Math.round(score * 100)}% AI probability`
+                    });
+                    
+                    setTimeout(() => displayResults(result), 500);
+
+                } catch (error) {
+                    clearInterval(pollInterval);
+                    addAnalysisStep({
+                        step: 'error',
+                        action: `❌ Error: ${error.message}`,
+                        reasoning: 'Analysis could not be completed.'
+                    });
+                    
+                    displayResults({
+                        overall_score: 0,
+                        label: 'Connection Error',
+                        layer_scores: {},
+                        explanations: [error.message],
+                        analysis_steps: []
+                    });
+                }
+            }, 2000);
+        }
+
+        function displayResults(data) {
+            analysisPanel.classList.remove('visible');
+            results.classList.add('visible');
+
+            const score = Math.round((data.overall_score || 0) * 100);
+            const scoreEl = document.getElementById('result-score');
+            const scoreValue = document.getElementById('score-value');
+            const verdictText = document.getElementById('verdict-text');
+            const verdictDesc = document.getElementById('verdict-description');
+
+            scoreEl.style.setProperty('--score', score);
+            scoreValue.textContent = score + '%';
+
+            scoreEl.classList.remove('low', 'medium', 'high');
+            if (score < 30) {
+                scoreEl.classList.add('low');
+                verdictText.className = 'verdict-authentic';
+                verdictText.textContent = 'Likely Authentic';
+                verdictDesc.textContent = 'No significant AI indicators detected.';
+            } else if (score < 70) {
+                scoreEl.classList.add('medium');
+                verdictText.className = 'verdict-suspicious';
+                verdictText.textContent = 'Potentially Suspicious';
+                verdictDesc.textContent = 'Some indicators suggest possible AI involvement.';
+            } else {
+                scoreEl.classList.add('high');
+                verdictText.className = 'verdict-fake';
+                verdictText.textContent = 'Likely AI-Generated';
+                verdictDesc.textContent = 'Strong indicators of AI generation detected.';
+            }
+
+            // Layer scores
+            const layerScores = document.getElementById('layer-scores');
+            const layers = data.layer_scores || {};
+            layerScores.innerHTML = '';
+
+            const layerNames = {
+                'metadata': { name: 'Metadata Analysis', icon: '📋' },
+                'neural_visual': { name: 'Visual Neural', icon: '👁️' },
+                'neural_audio': { name: 'Audio Neural', icon: '🔊' },
+                'neural_fusion': { name: 'Neural Combined', icon: '🧠' },
+                'behavioral': { name: 'Behavioral', icon: '🎭' },
+                'artifacts': { name: 'Artifact Analysis', icon: '🔬' },
+                'face_analysis': { name: 'Face Analysis', icon: '👤' },
+                'spectral': { name: 'Spectral Analysis', icon: '📊' },
+                'voice': { name: 'Voice Analysis', icon: '🗣️' }
+            };
+
+            for (const [key, value] of Object.entries(layers)) {
+                const info = layerNames[key] || { name: key, icon: '📊' };
+                const pct = Math.round((value || 0) * 100);
+                const color = pct < 30 ? 'var(--accent)' : pct < 70 ? 'var(--warning)' : 'var(--danger)';
+                
+                layerScores.innerHTML += `
+                    <div class="layer-score">
+                        <div class="layer-score-header">
+                            <span class="layer-score-name">${info.icon} ${info.name}</span>
+                            <span class="layer-score-value" style="color: ${color}">${pct}%</span>
+                        </div>
+                        <div class="layer-score-bar">
+                            <div class="layer-score-fill" style="width: ${pct}%; background: ${color}"></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Copy analysis steps to final log
+            finalAnalysisSteps.innerHTML = analysisStepsEl.innerHTML;
+        }
+
+        // Log toggle
+        logToggle.addEventListener('click', () => {
+            logToggle.classList.toggle('expanded');
+            logContent.classList.toggle('visible');
+        });
+
+        newAnalysisBtn.addEventListener('click', () => {
+            results.classList.remove('visible');
+            logContent.classList.remove('visible');
+            logToggle.classList.remove('expanded');
+            showForm();
+            clearSelection();
+        });
+
+        function showAnalysisPanel() {
+            inputForm.style.display = 'none';
+            analysisPanel.classList.add('visible');
+            results.classList.remove('visible');
+        }
+
+        function showForm() {
+            inputForm.style.display = 'block';
+            analysisPanel.classList.remove('visible');
+            results.classList.remove('visible');
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('visible');
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('visible');
+        }
+
+        // Initialize
+        updateUIForMediaType();
+    </script>
+</body>
+</html>
